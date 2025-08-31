@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: SAM app that sums two query parameters
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    Description: Stage name for the deployment
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.9
+    MemorySize: 128
+    Environment:
+      Variables:
+        STAGE: !Ref Stage
+
+Resources:
+  SumFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.lambda_handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /sum
+            Method: get
+      Policies:
+        - CloudWatchLogsFullAccess
+      Tags:
+        Stage: !Ref Stage
+
+  SumApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref Stage
+      Cors:
+        AllowMethods: "'GET,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+
+Outputs:
+  SumApi:
+    Description: "API Gateway endpoint URL for Sum function"
+    Value: !Sub "https://${SumApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/sum"
+  SumFunction:
+    Description: "Sum Lambda Function ARN"
+    Value: !GetAtt SumFunction.Arn
+  SumFunctionRole:
+    Description: "Implicit IAM Role created for Sum function"
+    Value: !GetAtt SumFunctionRole.Arn
